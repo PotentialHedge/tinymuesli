@@ -203,6 +203,16 @@ final class AppModel {
         pendingDeletion = []
     }
 
+    /// The Mac is going to sleep (lid closed): stops the recording (and a paused one), so their audio
+    /// files are closed and complete. A recording left open across sleep can crash on wake and leave
+    /// files that can't be read. The final pass starts now and finishes after wake.
+    private func prepareForSleep() {
+        guard isRecording || ended != nil else { return }
+        log.notice("Mac going to sleep: stopping the recording")
+        stopRecording()
+        finishEndedMeeting()
+    }
+
     private(set) var store = MeetingStore()
     /// A gap shorter than this (a device switch, a reconnect) doesn't interrupt the recording at all.
     /// A longer one pauses it, and the meeting app coming back prompts to continue.
@@ -232,6 +242,11 @@ final class AppModel {
         refreshRecentMeetings()
         startPolling()
         startAudioCleanup()
+        NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.willSleepNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.prepareForSleep() }
+        }
         Task {
             languages = await transcriptionProvider.offeredLanguages()
             resumeUnfinishedMeetings()
