@@ -862,30 +862,7 @@ private struct ChatView: View {
                     header
                     let messages = transcript.messages
                     ForEach(Array(messages.enumerated()), id: \.element.id) { index, message in
-                        let previous = index > 0 ? messages[index - 1] : nil
-                        if let divider = divider(before: message, previous: previous) {
-                            Text(divider)
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                                .padding(.top, 18)
-                                .padding(.bottom, 6)
-                        }
-                        Bubble(
-                            message: message,
-                            color: color(for: message.speaker),
-                            startsGroup: previous?.speaker != message.speaker || divider(before: message, previous: previous) != nil,
-                            showsSpeakerName: !message.isMe && transcript.speakers.count > 1,
-                            suggestion: transcript.metadata?.status == .done ? suggestion(for: message.speaker) : nil,
-                            confirm: { rename(message.speaker, to: $0) },
-                            highlight: query,
-                            isCurrentMatch: matchIDs.indices.contains(currentMatch) && matchIDs[currentMatch] == message.id,
-                            showsTime: hoveredMessage == message.id
-                        )
-                        .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.chatSpace)) } action: { frame in
-                            bubbleFrames.frames[message.id] = frame
-                        }
-                        .onDisappear { bubbleFrames.frames[message.id] = nil }
-                        .id(message.id)
+                        row(message, previous: index > 0 ? messages[index - 1] : nil)
                     }
                     if transcript.messages.isEmpty {
                         Text(isLive ? "Nothing said yet." : "This meeting has no transcript.")
@@ -1092,6 +1069,35 @@ private struct ChatView: View {
         case .transcribing: "Identifying speakers…"
         default: "Waiting to be transcribed…"
         }
+    }
+
+    /// One message of the chat, with the day/gap divider above it when there is one. Its own function
+    /// so `body` type-checks in reasonable time.
+    @ViewBuilder
+    private func row(_ message: ChatTranscript.Message, previous: ChatTranscript.Message?) -> some View {
+        if let divider = divider(before: message, previous: previous) {
+            Text(divider)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .padding(.top, 18)
+                .padding(.bottom, 6)
+        }
+        Bubble(
+            message: message,
+            color: color(for: message.speaker),
+            startsGroup: previous?.speaker != message.speaker || divider(before: message, previous: previous) != nil,
+            showsSpeakerName: !message.isMe && transcript.speakers.count > 1,
+            suggestion: transcript.metadata?.status == .done ? suggestion(for: message.speaker) : nil,
+            confirm: { rename(message.speaker, to: $0) },
+            highlight: query,
+            isCurrentMatch: matchIDs.indices.contains(currentMatch) && matchIDs[currentMatch] == message.id,
+            showsTime: hoveredMessage == message.id
+        )
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.chatSpace)) } action: { frame in
+            bubbleFrames.frames[message.id] = frame
+        }
+        .onDisappear { bubbleFrames.frames[message.id] = nil }
+        .id(message.id)
     }
 
     /// A time between messages, as a chat app shows: at the start and after a pause of 2 min or more.
