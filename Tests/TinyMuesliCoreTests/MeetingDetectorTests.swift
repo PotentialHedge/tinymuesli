@@ -55,6 +55,17 @@ private let t0 = Date(timeIntervalSince1970: 1_000_000)
         #expect(MeetingApps.match(bundleID: "com.apple.WebKit.GPU")?.name == "Safari")
     }
 
+    @Test func webKitCountsAsTheAppItWorksFor() {
+        func app(for owner: String?) -> String? {
+            let id = AudioProcesses.owner(of: "com.apple.WebKit.GPU", pid: 1) { _ in owner }
+            return MeetingApps.match(bundleID: id)?.name
+        }
+        #expect(app(for: "com.apple.Safari") == "Safari")
+        #expect(app(for: "com.earendil.pi-roam") == nil)
+        #expect(app(for: nil) == "Safari")
+        #expect(AudioProcesses.owner(of: "us.zoom.xos", pid: 1) { _ in "com.apple.Safari" } == "us.zoom.xos")
+    }
+
     @Test func prefixMustEndAtComponentBoundary() {
         #expect(MeetingApps.match(bundleID: "com.google.Chromeish") == nil)
         #expect(MeetingApps.match(bundleID: "com.apple.Music") == nil)

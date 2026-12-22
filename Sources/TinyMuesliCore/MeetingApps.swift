@@ -45,7 +45,8 @@ public enum MeetingApps {
         MeetingApp(id: "com.hnc.Discord", name: "Discord", kind: .native),
 
         MeetingApp(id: "com.google.Chrome", name: "Chrome", kind: .browser),
-        // Safari captures the mic in WebKit's GPU process.
+        // Safari captures the mic in WebKit's GPU process, as other apps' web views do: `AudioProcesses` names the app
+        // it belongs to, and this ID is left only when that can't be told.
         MeetingApp(id: "com.apple.Safari", name: "Safari", kind: .browser,
                    bundleIDs: ["com.apple.Safari", "com.apple.WebKit.GPU"]),
         MeetingApp(id: "company.thebrowser.Browser", name: "Arc", kind: .browser),
